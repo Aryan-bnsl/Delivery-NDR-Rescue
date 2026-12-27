@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { Bubble, Empty } from "./ui";
 
 export type Conv = {
-  conversation: { id: string; awb: string; mode: string; status: string; language: string; outcome: Record<string, unknown> | null };
+  conversation: { id: string; awb: string; mode: string; status: string; language: string; outcome: Record<string, unknown> | null; deskProposal?: { kind:string; payload:Record<string,string>; confirmed:boolean; messageId:string } | null };
   shipment: { customer_name: string; brand: string; reason_code: string };
   messages: { id: string; role: string; text: string; created_at: string }[];
 };

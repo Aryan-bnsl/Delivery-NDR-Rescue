@@ -65,12 +65,8 @@ Separate classifier test: 100% training fit, 34.6% on 26 eligible holdout turns,
 0/15 second); no claim of generalizable performance. Used only as high-score proposal
 fallback. See ML_MODEL_EVALUATION.md for confusion matrices and per-class metrics.
 
-## Remaining acceptance blockers
-- Official evaluation response JSON contract from competition organizer; request body
-  schema matches prior implementation but official response validation unavailable.
-- Actual customer messaging with approved credentials/consent, final-delivery event
-  data and real pilot measurement; 30-minute outreach / <24% RTO / >70% delivery
-  success / <2h median / <₹10 cost cannot be certified from simulation.
-- Production SSO/individual roles, database encryption and retention; deployed webhook
-  receipt, real provider inference and platform monitoring.
-- GitHub/Vercel account approval not provided; not deployed.
+## Historical evidence note
+This report records the earlier private-source verification, not the current
+public artifact. Historical pilot model/data and reported metrics do not apply
+to the public synthetic model. See HANDOVER.md for latest test counts,
+the official contract, deployed demo, and outstanding external gates.

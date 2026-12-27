@@ -16,9 +16,9 @@ export async function linkConversation(c:Conversation,ship:ShipmentRow,channel:C
   return rows.length>0;
 }
 /** An inbound yes cannot approve a proposal that was never sent to the customer. */
-export async function lastProposalSent(c:Conversation){
+export async function lastProposalSent(c:Conversation, messageId?: string){
   if(c.source!=="live")return true;
   const [r]=await q<{provider_status:string}>(`SELECT o.provider_status FROM messages m LEFT JOIN message_outbox o ON o.message_id=m.id
-    WHERE m.conversation_id=$1 AND m.role IN ('agent','human') ORDER BY m.id DESC LIMIT 1`,[c.id]);
+    WHERE m.conversation_id=$1 AND m.role IN ('agent','human') AND ($2::bigint IS NULL OR m.id=$2) ORDER BY m.id DESC LIMIT 1`,[c.id,messageId??null]);
   return ["sent","delivered","read"].includes(r?.provider_status);
 }

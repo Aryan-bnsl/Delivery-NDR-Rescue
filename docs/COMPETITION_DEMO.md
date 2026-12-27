@@ -25,6 +25,6 @@ structured LLM; explicitly distinguish training-template accuracy from holdout
 accuracy. Show evaluation matrices and real sandbox write/readback evidence.
 
 **Close (30s):** Real TMS integration verified on isolated tenant; production customer
-channel and official judge response contract remain external dependencies. Pilot goals
+channel and latest end-to-end official judge sandbox verification remains an external gate. Pilot goals
 need observed delivery states and customer-channel events. Propose measuring SLA,
 RTO rate, reattempt success, cost and real resolution time after controlled deployment.

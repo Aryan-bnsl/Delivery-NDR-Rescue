@@ -38,11 +38,7 @@ Cron + webhook hints -> polling -> simulator outreach / reminders / reconciliati
 
 ## Production hardening still needed
 Use direct/session-pooled Postgres; transaction pooling breaks session locks.
-Production shared Basic auth and optional read-only role are not full SSO or individual
-RBAC/session management. Require TLS, encryption at rest, staff identities, retention,
-credential rotation, alerts, network egress controls and approved messaging adapter before
-a real rollout. Evaluation key proof can be toggled for judge compatibility; official
-response schema absent. Secret URL webhook authentication matches published registration
+Production staff uses individual bcrypt accounts and hashed sessions. Require TLS, hosting encryption at rest, backup/restore validation, approved providers and monitoring before operational rollout. The official evaluation contract is implemented. Secret URL webhook authentication matches published registration
 contract; provider signature headers are unspecified. Actual reception requires public URL.
 Rate limits and scheduler delay cap achievable SLA; simulator contacts are not actual
 customer deliveries.
@@ -53,4 +49,23 @@ customer deliveries.
 - AI: OpenAI structured JSON and Anthropic classification tool adapter, local schema validation and bounded retries; model cannot authorize writes. Third-party cloud mode permits explicitly synthetic text only; private endpoint mode is operator-controlled.
 - Evaluation: exact official-v1 response adapter; legacy-v1 optional. Judge keys can use real sandbox transport independently of synthetic demo mode. Optional Idempotency-Key replay cache, encrypted at rest.
 - Privacy: explicit terminal-case anonymization, retention preview/commit, tombstones to prevent reimport and persistent STOP hashes. No retention deletion was run against operational records. Database-at-rest encryption and backup/restore must be configured and checked on hosting.
-- Deployment: health route checks schema migration 007. CI + scheduled tick already present. GitHub and Vercel connections verified, no project deployment made.
+- Deployment: health route checks schema migration 007. CI + scheduled tick already present. Public repository and Vercel/Neon deployment exist; demo is isolated and the official evaluation adapter is configured for sandbox.
+
+
+## Data model and trade-offs
+Tenant + AWB identifies a shipment; conversation binds shipment and attempt.
+Messages link to conversation; the exact desk proposal stores its human message
+ID and payload, and the customer must confirm that message in the same thread.
+TMS actions carry a stable idempotency key; audit_log stores redacted action
+evidence. opt_outs and privacy_tombstones preserve suppression across deletion.
+auth_tenants -> auth_users -> auth_sessions; the messaging links map consented
+contacts to conversation IDs, with encrypted inbound/outbox data and delivery
+status. eval_idempotency stores encrypted replay responses.
+
+Session-affinity PostgreSQL locks serialize each contact and prevent races,
+at the cost of DB capacity. The demo avoids external messaging and TMS writes,
+while the contest evaluation can operate on judge-owned sandbox keys. A learned
+model recommends intent and never authorizes writes; conservative ambiguity
+handling trades automation rate for safety. Third-party inference is off by
+default. Retention is explicit and disabled by default. Real-world delivery
+outcome and cost targets need pilot evidence.

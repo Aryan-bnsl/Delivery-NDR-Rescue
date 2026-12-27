@@ -250,6 +250,48 @@ describe("customer-specific consent and human workflow", () => {
     expect((await getConversation(id))?.outcome).toMatchObject({action:"prepaid",confirmed:true});
     expect(await q("SELECT 1 FROM audit_log WHERE conversation_id=$1 AND action='tms.payment-mode.ok'",[id])).toHaveLength(1);
   });
+  it("manual reattempt consent is conversation-specific, multilingual, and replay-safe",async()=>{
+    const ctx=freshCtx(), a=await create(ctx,"Synthetic A"), b=await create(ctx,"Synthetic B");
+    const id=(await startConversation(ctx,a.awb,"dashboard"))!.conversation.id;
+    const other=(await startConversation(ctx,b.awb,"dashboard"))!.conversation.id;
+    const payload={date:"2026-12-29",slot:"evening",note:"Booked by desk"};
+    await deskAction(ctx,id,{type:"takeover"});
+    await deskAction(ctx,id,{type:"propose",kind:"reattempt",payload});
+    await handleMessage(ctx,other,"YES");
+    expect((await getConversation(id))?.status).toBe("awaiting_confirmation");
+    await expect(deskAction(ctx,id,{type:"resolve",kind:"reattempt",payload})).rejects.toThrow("explicit");
+    await handleMessage(ctx,id,"NO");
+    expect((await getConversation(id))?.status).toBe("awaiting_customer");
+    await handleMessage(ctx,id,"हाँ");
+    expect((await getConversation(id))?.status).toBe("awaiting_customer");
+    await deskAction(ctx,id,{type:"propose",kind:"reattempt",payload});
+    await handleMessage(ctx,id,"हाँ सही है");
+    expect((await getConversation(id))?.status).toBe("customer_confirmed");
+    await handleMessage(ctx,id,"Haan sahi hai");
+    expect(mockWrites.filter(x=>x.kind==="reattempt")).toHaveLength(0);
+    await expect(deskAction(ctx,id,{type:"resolve",kind:"reattempt",payload:{...payload,slot:"morning"}})).rejects.toThrow("explicit");
+    await deskAction(ctx,id,{type:"resolve",kind:"reattempt",payload});
+    expect(mockWrites.filter(x=>x.kind==="reattempt").map(x=>x.awb)).toEqual([a.awb]);
+    await expect(deskAction(ctx,id,{type:"resolve",kind:"reattempt",payload})).rejects.toThrow("not open");
+    expect((await getConversation(id))?.outcome?.confirmed).toBe(true);
+  });
+  it("STOP or returning to agent invalidates manual approval",async()=>{
+    const ctx=freshCtx(), a=await create(ctx,"Synthetic C");
+    const id=(await startConversation(ctx,a.awb,"dashboard"))!.conversation.id;
+    const payload={date:"2026-12-29",slot:"morning",note:"Booked by desk"};
+    await deskAction(ctx,id,{type:"takeover"});
+    await deskAction(ctx,id,{type:"propose",kind:"reattempt",payload});
+    await handleMessage(ctx,id,"YES");
+    expect((await getConversation(id))?.status).toBe("customer_confirmed");
+    await deskAction(ctx,id,{type:"release"});
+    await deskAction(ctx,id,{type:"takeover"});
+    await expect(deskAction(ctx,id,{type:"resolve",kind:"reattempt",payload})).rejects.toThrow("explicit");
+    await deskAction(ctx,id,{type:"propose",kind:"reattempt",payload});
+    await handleMessage(ctx,id,"YES");
+    await handleMessage(ctx,id,"STOP");
+    await expect(deskAction(ctx,id,{type:"resolve",kind:"reattempt",payload})).rejects.toThrow("opted out");
+    expect(mockWrites.filter(x=>x.kind==="reattempt")).toHaveLength(0);
+  });
   it("escalates a human request and isolates shipment search",async()=>{
     const ctx=freshCtx();
     const a=await create(ctx,"Human request");

@@ -1,3 +1,4 @@
+import { deskConsent } from "../desk-consent";
 import { eligible, linkConversation, lastProposalSent } from "../messaging/links";
 import type { Channel } from "../messaging/provider";
 import { parseShipment } from "../tms/types";
@@ -95,7 +96,20 @@ async function respond(ctx: Ctx, c: Conversation, ship: ShipmentRow, text: strin
 
   // STOP wins over everything, including human takeover.
   if (p.stop) return optOut(ctx, c, ship);
-  if (c.mode === "human") return null;
+  if (c.mode === "human") {
+    // Human takeover prevents automated writes. Record consent separately from TMS success.
+    if (c.state.deskProposal && ["awaiting_confirmation","customer_confirmed"].includes(c.status)) {
+      const consent = await deskConsent(c);
+      if (consent?.confirmed && c.attempt_no === ship.attempt_no) {
+        if (c.status !== "customer_confirmed") await audit(ctx.tenant,"desk","resolution.customer_confirmed",{kind:consent.kind},c.awb,c.id);
+        c.status = "customer_confirmed";
+      } else {
+        c.state = {}; c.status = "awaiting_customer"; c.outcome = null;
+        await audit(ctx.tenant,"desk",p.confirm === "no" ? "resolution.customer_rejected" : "resolution.consent_invalidated",{},c.awb,c.id);
+      }
+    }
+    return null;
+  }
   if(c.attempt_no!==ship.attempt_no) return escalate(ctx,c,"A newer delivery attempt exists; review the case");
   if (c.status === "closed" || c.status === "pending_tms") return null;
 

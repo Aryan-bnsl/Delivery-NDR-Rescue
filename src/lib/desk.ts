@@ -1,7 +1,6 @@
-import { lastProposalSent } from "./messaging/links";
+import { deskConsent } from "./desk-consent";
 import { z } from "zod";
 import { performWrite, validatePayload } from "./actions";
-import { isYes } from "./agent/nlu";
 import { checkReattempt } from "./dates";
 import { now } from "./env";
 import { listMessages } from "./repo";
@@ -33,33 +32,31 @@ export async function deskAction(ctx: Ctx, id: string, a: z.infer<typeof deskSch
   return withConversationLock(id, async () => {
     const c = (await getConversation(id))!;
     const ship = await getShipmentRow(ctx.tenant, c.awb);
-    if (a.type === "takeover") c.mode = "human";
-    if (a.type === "release") { c.mode = "agent"; if (c.status === "escalated") c.status = "awaiting_customer"; c.state = {}; }
+    if (a.type === "takeover" && c.mode !== "human") { c.mode = "human"; c.state={}; if (c.status === "awaiting_confirmation") { c.status="awaiting_customer"; c.outcome=null; } }
+    if (a.type === "release") { c.mode = "agent"; if (["escalated","awaiting_confirmation","customer_confirmed"].includes(c.status)) { c.status = "awaiting_customer"; c.outcome=null; } c.state = {}; }
     if (a.type === "close") { c.status = "closed"; c.state = {}; c.resolved_at = new Date(); }
     if (a.type === "send") {
       if (await isOptedOut(ctx.tenant, ship)) throw new HttpError(409, "Customer opted out. No messages can be sent.");
       if (c.mode !== "human") throw new HttpError(409, "Take over the conversation first");
       if (c.status === "closed") throw new HttpError(409,"Conversation closed");
       c.state = {}; // free-form operator messages invalidate a previous exact proposal
+      if (["awaiting_confirmation","customer_confirmed"].includes(c.status)) { c.status="awaiting_customer"; c.outcome=null; }
       if (PROMISE.test(a.text)) throw new HttpError(422, "Messages may not mention discounts, refunds or free delivery");
       await addMessage(c, "human", a.text);
     }
     if (a.type === "propose" || a.type === "resolve") {
+      if (await isOptedOut(ctx.tenant,ship)) throw new HttpError(409,"Customer opted out");
       if (c.mode !== "human") throw new HttpError(409,"Take over first");
       if(c.attempt_no!==ship.attempt_no) throw new HttpError(409,"A newer delivery attempt exists");
-      if (await isOptedOut(ctx.tenant,ship)) throw new HttpError(409,"Customer opted out");
       if (["closed","completed","pending_tms"].includes(c.status)) throw new HttpError(409,"Conversation is not open for changes");
       const parsed = validatePayload(a.kind,a.payload);
       if (!parsed.success) throw new HttpError(422,"Invalid resolution fields");
       const payload = parsed.data as Record<string,string>;
       if (a.kind === "reattempt" && checkReattempt(now(),payload.date,payload.slot as "morning")) throw new HttpError(422,"Invalid date or slot");
       if (a.type === "resolve") {
-        const proposal = c.state.deskProposal;
-        const messages = await listMessages(c.id);
-        const subsequent = proposal ? messages.slice(messages.findIndex(m => m.id === proposal.messageId)+1) : [];
-        const latest = subsequent.at(-1);
+        const proposal = await deskConsent(c);
         const same = proposal && proposal.kind === a.kind && Object.keys(payload).every(k=>proposal.payload[k] === payload[k]) && Object.keys(payload).length===Object.keys(proposal.payload).length;
-        if (!(await lastProposalSent(c)) || !same || !latest || latest.role !== "customer" || !isYes(latest.text) || subsequent.length !== 1)
+        if (!same || !proposal.confirmed)
           throw new HttpError(409,"Send exact proposal and wait for an explicit customer yes");
       }
       if (a.kind === "address") {
