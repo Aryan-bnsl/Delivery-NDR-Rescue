@@ -66,3 +66,13 @@ diagnostic tests a fixed synthetic LLM turn and read-only Twilio account
 authentication without any outbound messages. Twilio sender syntax alone
 does not prove sandbox delivery. Runtime provider results must be recorded
 from actual workflow evidence separately.
+
+### Final verified diagnostic (27 December 2026)
+GitHub CI for code commit 9c44eeb completed successfully (run 52137257727),
+deployment was READY and health 200. Manual workflow run 52137642040:
+authenticated scheduler step succeeded; provider diagnostic failed as intended
+for invalid/unverified configuration. OpenAI returned HTTP 429; Twilio SID
+format invalid, token present, sender syntax valid, sending disabled.
+Correct the SID and investigate the provider quota/rate rejection in the
+authorized dashboards; no values in source or logs. No live inference or
+Twilio delivery success claimed.

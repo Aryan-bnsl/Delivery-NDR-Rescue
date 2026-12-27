@@ -100,3 +100,31 @@ limited across visitors by a persistent UTC-day request budget (default 20,
 configurable with LLM_MAX_DAILY_REQUESTS; 0 disables). The configured model
 must also have an authorized account quota. No external customer data should
 be entered in the public simulator.
+
+## Competition release evidence — 27 December 2026
+
+- 70 automated regression tests passed against disposable PostgreSQL; ESLint,
+  TypeScript, production build and GitHub CI passed. Public production health,
+  250 synthetic shipment sync, customer-specific STOP and explicitly confirmed
+  reattempt were verified. No actual delivery-success rate is claimed.
+- Authenticated scheduler manual run passed. OpenAI configuration reached the
+  provider but received HTTP 429 (rate/quota rejection); live structured
+  inference remains unverified. GPT-6 Luna supports Chat Completions and
+  structured outputs per official OpenAI model documentation. Twilio account
+  SID format failed runtime validation; sender syntax only passed. Outbound
+  sending remains disabled. No actual message was sent.
+- Official evaluation success schemas were verified against the organizer's
+  documentation and contract-tested with mock TMS transport. Current live
+  judge sandbox/hidden evaluator results and independent accuracy are pending.
+- Evidence: [CI](https://github.com/Aryan-bnsl/Delivery-NDR-Rescue/actions/runs/52137257727);
+  [authenticated scheduler and provider check](https://github.com/Aryan-bnsl/Delivery-NDR-Rescue/actions/runs/52137642040).
+
+### AI usage disclosure
+
+The initial project was developed with Claude (as provided by the project
+owner). ChatGPT assisted with subsequent engineering audit, code changes,
+regression tests, documentation and deployment. Runtime intent classification
+uses a supervised synthetic-trained model and optional LLM adapter; deterministic
+consent, validation and confirmation rules retain final authority. No hidden-set
+accuracy, live LLM success or real messaging delivery claim is made. The applicant
+must review the organizer's declaration and confirm their own contribution.
