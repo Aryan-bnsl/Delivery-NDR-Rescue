@@ -5,7 +5,12 @@ import { env } from "./env";
 const globalPool = globalThis as unknown as { ndrPool?: Pool };
 
 export function pool(): Pool {
-  if (!globalPool.ndrPool) globalPool.ndrPool = new Pool({ connectionString: env().DATABASE_URL, max: 8 });
+  // Session-level advisory locks require a direct connection, not PgBouncer transaction pooling.
+  const connectionString = process.env.DATABASE_URL_UNPOOLED || env().DATABASE_URL;
+  if (!globalPool.ndrPool) globalPool.ndrPool = new Pool({
+    connectionString, max: process.env.VERCEL === "1" ? 2 : 8,
+    connectionTimeoutMillis: 10000, idleTimeoutMillis: 10000,
+  });
   return globalPool.ndrPool;
 }
 
