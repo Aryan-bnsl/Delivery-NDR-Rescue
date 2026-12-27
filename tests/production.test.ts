@@ -20,6 +20,9 @@ import { getExpectedTwilioSignature } from "twilio";
 import { anonymizeShipment } from "@/lib/privacy";
 import { mockWrites,resetMock } from "@/lib/tms/mock";
 import { llmClassify } from "@/lib/agent/llm";
+import { reserveCloudLlmAttempt } from "@/lib/agent/budget";
+import { POST as integrationCheck } from "@/app/api/cron/integration-check/route";
+import { GET as cronTick } from "@/app/api/cron/tick/route";
 const AWB="DLVSAMPLE100000";
 const keyA="enterprise-test-a",keyB="enterprise-test-b";
 const password="unit-test-password-only";
@@ -37,7 +40,7 @@ beforeAll(async()=>{
  idA=(await startConversation(makeCtx(keyA),AWB,"dashboard"))!.conversation.id;
 });
 afterAll(async()=>{const [r]=await q<{schema:string}>("SELECT current_schema() AS schema");if(/^test_[a-f0-9]{32}$/.test(r.schema))await q(`DROP SCHEMA ${r.schema} CASCADE`);await closeDb();});
-afterEach(()=>vi.unstubAllEnvs());
+afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();});
 describe("auth, RBAC and isolation",()=>{
  it("stores bcrypt and hashed session tokens, validates session",async()=>{
   const [u]=await q<{password_hash:string}>("SELECT password_hash FROM auth_users WHERE email='a@example.test'");
@@ -192,5 +195,42 @@ describe("structured LLM transport",()=>{
   const f=vi.fn(async()=>Response.json({choices:[{message:{content:JSON.stringify({...out,execute:"rto"})}}]}));
   expect(await llmClassify("customer wants help",[],f as typeof fetch)).toBeNull();expect(f).not.toHaveBeenCalled();
   expect(await llmClassify("synthetic message",[],f as typeof fetch,{synthetic:true})).toBeNull();expect(f).toHaveBeenCalledTimes(2);
+ });
+});
+
+describe("cloud inference budget and authenticated diagnostics",()=>{
+ it("caps concurrent reservations and fails closed when disabled",async()=>{
+  await q("DELETE FROM llm_usage_budget");
+  vi.stubEnv("LLM_MAX_DAILY_REQUESTS","2");
+  const accepted=await Promise.all([reserveCloudLlmAttempt(),reserveCloudLlmAttempt(),reserveCloudLlmAttempt(),reserveCloudLlmAttempt()]);
+  expect(accepted.filter(Boolean)).toHaveLength(2);
+  vi.stubEnv("LLM_MAX_DAILY_REQUESTS","0");expect(await reserveCloudLlmAttempt()).toBe(false);
+  await q("DELETE FROM llm_usage_budget");
+ });
+ it("falls back on transport timeout and sends no requests over budget",async()=>{
+  vi.stubEnv("LLM_PROVIDER","openai");vi.stubEnv("LLM_MODEL","gpt-6-luna");vi.stubEnv("LLM_API_KEY","test-key");vi.stubEnv("LLM_ALLOW_SYNTHETIC_TEXT","true");
+  vi.stubEnv("LLM_MAX_DAILY_REQUESTS","1");
+  const f=vi.fn(async()=>{throw new DOMException("timeout","TimeoutError");});
+  expect(await llmClassify("Synthetic delivery request",[],f as typeof fetch,{synthetic:true})).toBeNull();
+  expect(f).toHaveBeenCalledTimes(1);
+  await q("DELETE FROM llm_usage_budget");
+ });
+ it("authenticates cron tests and validates only controlled read-only responses",async()=>{
+  vi.stubEnv("CRON_SECRET","unit-test-cron-secret");vi.stubEnv("LLM_PROVIDER","openai");vi.stubEnv("LLM_MODEL","gpt-6-luna");vi.stubEnv("LLM_API_KEY","test-key");vi.stubEnv("LLM_ALLOW_SYNTHETIC_TEXT","true");
+  vi.stubEnv("TWILIO_ACCOUNT_SID","AC"+"a".repeat(32));vi.stubEnv("TWILIO_AUTH_TOKEN","unit-test-token");vi.stubEnv("TWILIO_WHATSAPP_FROM","whatsapp:+14155550100");vi.stubEnv("MESSAGING_SEND_ENABLED","false");
+  const input={intent:"reattempt",confidence:0.9,sentiment:"neutral",day_offset:1,slot:"afternoon",ambiguous:false,negated:false};
+  const fake=vi.fn(async(u:string,init?:RequestInit)=>{
+   if(u.includes("api.openai.com")){const b=JSON.parse(String(init?.body));expect(b.reasoning_effort).toBe("none");return Response.json({choices:[{message:{content:JSON.stringify(input)}}]});}
+   expect(init?.method).toBe("GET");
+   return Response.json({sid:"AC"+"a".repeat(32),status:"active"});
+  });
+  vi.stubGlobal("fetch",fake);
+  const route=origin+"/api/cron/integration-check";
+  expect((await integrationCheck(new Request(route,{method:"POST"}))).status).toBe(401);
+  expect((await cronTick(new Request(origin+"/api/cron/tick"))).status).toBe(401);
+  expect(fake).not.toHaveBeenCalled();
+  const response=await integrationCheck(new Request(route,{method:"POST",headers:{authorization:"Bearer unit-test-cron-secret"}}));
+  const data=await response.json();expect(data.llm.status).toBe("verified");expect(data.twilio.account).toBe("verified");expect(data.twilio.sendEnabled).toBe(false);expect(fake).toHaveBeenCalledTimes(2);
+  expect(JSON.stringify(data)).not.toContain("unit-test-token");
  });
 });

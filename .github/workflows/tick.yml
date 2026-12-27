@@ -1,12 +1,43 @@
-# Runs sync, outreach, reminders and retries. Vercel Hobby cron only runs daily, so use this.
-# Set repository secrets APP_URL and CRON_SECRET. GitHub may delay scheduled runs.
+# Public repository GitHub runner; configure APP_URL and CRON_SECRET as repository secrets.
 name: ndr-tick
 on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
+    inputs:
+      verify_integrations:
+        description: 'Also verify configured providers (fixed synthetic LLM request, read-only Twilio account check; no messages)'
+        required: false
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ndr-tick
+  cancel-in-progress: false
 jobs:
   tick:
     runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      VERIFY_INTEGRATIONS: ${{ inputs.verify_integrations || false }}
     steps:
-      - run: curl -fsS --max-time 90 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/cron/tick"
+      - name: Verify authenticated scheduler
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$APP_URL" == "https://delivery-ndr-rescue-one.vercel.app" ]] || { echo "APP_URL is missing or not the production application"; exit 1; }
+          [[ -n "$CRON_SECRET" ]] || { echo "CRON_SECRET is missing"; exit 1; }
+          response=$(curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" "${APP_URL%/}/api/cron/tick")
+          jq -e 'has("errors") and (.errors | type == "array" and length == 0)' <<< "$response" >/dev/null
+          echo "Authenticated scheduler completed without reported step errors."
+      - name: Verify live provider authentication (manual only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_integrations }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          response=$(curl -fsS --max-time 45 -X POST -H "Authorization: Bearer $CRON_SECRET" "${APP_URL%/}/api/cron/integration-check")
+          jq '{llm,twilio}' <<< "$response"
+          jq -e '.llm.status == "verified" and .twilio.account == "verified" and .twilio.senderFormat == "valid"' <<< "$response" >/dev/null

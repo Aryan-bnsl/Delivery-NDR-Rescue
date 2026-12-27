@@ -61,7 +61,7 @@ describe("privacy", () => {
     await llmClassify("Flat 9, Rose Apartments 400053", [], f as typeof fetch);
     await llmClassify("call 9876543210", [], f as typeof fetch);
     expect(f).not.toHaveBeenCalled();
-    await llmClassify("Asha here, what now", ["Asha"], f as typeof fetch,{synthetic:true});
+    await llmClassify("Asha here, what now", ["Asha"], f as typeof fetch,{synthetic:true},async()=>true);
     expect(String((f.mock.calls[0] as unknown[])[1] && JSON.stringify((f.mock.calls[0] as unknown[])[1]))).not.toContain("Asha");
     vi.unstubAllEnvs();
   });

@@ -28,7 +28,7 @@ function Chat() {
   return (
     <div className="space-y-3">
       <header className="page-heading"><div><h1>Customer conversation simulator</h1></div></header>
-      <p className="text-sm text-slate-500">You type as the customer. No real WhatsApp message is sent.</p>
+      <p className="text-sm text-slate-500">You type as the customer. Use fictional text only; a configured model may analyze synthetic messages. No real WhatsApp message is sent.</p>
       <ErrorBox message={err || error} />
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <div className="card space-y-2">

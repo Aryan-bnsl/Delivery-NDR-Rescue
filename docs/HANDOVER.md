@@ -56,3 +56,12 @@ LLM_PROVIDER=none, MESSAGING_PROVIDER=none, MESSAGING_SEND_ENABLED=false,
 RETENTION_DAYS=0. Never replace existing DB credentials or opt-outs casually.
 Use the direct Neon URL for session advisory locks; the production build
 runs additive migrations before next build. Back up first.
+
+### Scheduler and bounded live verification update
+GitHub YAML now uses a block script with scoped secrets and concurrency,
+strict response validation, and an optional manual provider diagnostic.
+The eighth migration adds a durable daily cloud-request budget. The manual
+diagnostic tests a fixed synthetic LLM turn and read-only Twilio account
+authentication without any outbound messages. Twilio sender syntax alone
+does not prove sandbox delivery. Runtime provider results must be recorded
+from actual workflow evidence separately.

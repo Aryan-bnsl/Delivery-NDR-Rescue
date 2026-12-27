@@ -69,3 +69,10 @@ model recommends intent and never authorizes writes; conservative ambiguity
 handling trades automation rate for safety. Third-party inference is off by
 default. Retention is explicit and disabled by default. Real-world delivery
 outcome and cost targets need pilot evidence.
+
+Cloud provider attempts now reserve one slot in the PostgreSQL
+llm_usage_budget table before each network attempt; the UTC-day cap applies
+across instances and retries, and DB failure falls back to local policy.
+Manual provider diagnostic uses a fixed synthetic prompt and read-only
+Twilio account lookup, authenticated by the same cron bearer secret.
+It accepts neither arbitrary prompts nor recipients and cannot send a message.

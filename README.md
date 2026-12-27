@@ -85,3 +85,18 @@ and limitations and [architecture](ARCHITECTURE.md) for data flow.
 The public repository excludes private pilot data, private model artifacts,
 credentials, and build outputs. Historical pilot results are not proof of
 public-model or hidden evaluation accuracy.
+
+## Scheduler and controlled provider verification
+
+GitHub Actions `ndr-tick` uses encrypted repository secrets APP_URL and
+CRON_SECRET; the latter must match the sensitive production Vercel setting.
+It runs on a five-minute request schedule (GitHub may delay jobs).
+The workflow supports manual execution, with an optional integration check
+that classifies one fixed synthetic message and performs a read-only Twilio
+account lookup. It does not send messages. Provider failure is reported rather
+than claimed as success. Real WhatsApp delivery requires an opted-in sandbox
+recipient and explicit approval. LLM cloud attempts (including retries) are
+limited across visitors by a persistent UTC-day request budget (default 20,
+configurable with LLM_MAX_DAILY_REQUESTS; 0 disables). The configured model
+must also have an authorized account quota. No external customer data should
+be entered in the public simulator.
