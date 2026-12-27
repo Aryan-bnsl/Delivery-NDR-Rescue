@@ -1,0 +1,12 @@
+# Runs sync, outreach, reminders and retries. Vercel Hobby cron only runs daily, so use this.
+# Set repository secrets APP_URL and CRON_SECRET. GitHub may delay scheduled runs.
+name: ndr-tick
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --max-time 90 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.APP_URL }}/api/cron/tick"

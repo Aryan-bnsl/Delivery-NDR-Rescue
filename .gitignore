@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+*.log
+__pycache__/
+
+# Private evaluation materials
+data/sample_conversations.jsonl
+data/holdout*_conversations.jsonl
+docs/eval-*_conversations.md

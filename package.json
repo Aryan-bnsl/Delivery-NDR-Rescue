@@ -1,0 +1,46 @@
+{
+  "name": "delivery-ndr-rescue",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "node --import tsx --env-file-if-exists=.env scripts/migrate.ts",
+    "eval": "node --import tsx --env-file-if-exists=.env scripts/eval.ts",
+    "smoke": "node --import tsx --env-file-if-exists=.env scripts/smoke.ts",
+    "tms:tenant": "node --import tsx --env-file-if-exists=.env scripts/create-tenant.ts",
+    "tms:live-verify": "node --import tsx --env-file-if-exists=.env scripts/live-verify.ts",
+    "auth:user": "node --import tsx --env-file-if-exists=.env scripts/auth-user.ts",
+    "eval:live-contract": "node --import tsx --env-file-if-exists=.env scripts/eval-live-contract.ts"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "twilio": "^6.4.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

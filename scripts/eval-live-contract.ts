@@ -1,0 +1,35 @@
+import { strict as assert } from "node:assert";
+import { randomUUID } from "node:crypto";
+import { env } from "../src/lib/env";
+import { makeEvalCtx } from "../src/lib/tenant";
+import { migrate } from "./migrate";
+import { closeDb } from "../src/lib/db";
+import { parseShipment } from "../src/lib/tms/types";
+import { upsertShipment } from "../src/lib/repo";
+import { POST as create } from "../src/app/api/eval/conversations/route";
+import { POST as message } from "../src/app/api/eval/conversations/[id]/messages/route";
+const request=(pathname:string,body:object)=>new Request("https://eval.example.test"+pathname,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+async function main(){
+ const key=env().TMS_API_KEY;
+ if(!key||process.env.LIVE_VERIFY_CONFIRM!=="true")throw Error("Use only a fresh sandbox tenant and explicit LIVE_VERIFY_CONFIRM=true");
+ process.env.EVAL_API_ENABLED="true";process.env.EVAL_CONTRACT="official-v1";process.env.EVAL_REQUIRE_KEY="false";process.env.EVAL_TMS_MODE="sandbox";
+ process.env.LLM_PROVIDER="none";process.env.MESSAGING_SEND_ENABLED="false";
+ await migrate();const ctx=makeEvalCtx(key);
+ const ship=parseShipment(await ctx.tms.createSandboxNdr({reason_code:"COD_NOT_READY",language:"en",customer_name:"Synthetic evaluation test"},randomUUID()));
+ await upsertShipment(ctx.tenant,ship);
+ const started=await create(request("/api/eval/conversations",{awb:ship.awb,tms_api_key:key}));
+ assert.equal(started.status,201);const opening=await started.json();assert.deepEqual(Object.keys(opening).sort(),["conversation_id","messages"]);assert.equal(opening.messages.length,1);assert.deepEqual(Object.keys(opening.messages[0]),["text"]);
+ const path="/api/eval/conversations/"+opening.conversation_id+"/messages",params={params:Promise.resolve({id:opening.conversation_id})};
+ const proposal=await message(request(path,{text:"Please switch to prepaid online payment"}),params);
+ assert.equal(proposal.status,200);assert.deepEqual(Object.keys(await proposal.json()),["messages"]);
+ const before=await ctx.tms.getShipmentRaw(ship.awb) as Record<string,unknown>;assert(!String(before.payment_mode).startsWith("prepaid"));
+ const confirm=await message(request(path,{text:"YES"}),params);assert.equal(confirm.status,200);
+ const confirmed=await confirm.json();assert.deepEqual(Object.keys(confirmed),["messages"]);assert.equal(confirmed.messages.length,1);
+ const after=await ctx.tms.getShipmentRaw(ship.awb) as Record<string,unknown>;assert.match(String(after.payment_mode).toLowerCase(),/^prepaid(_pending)?$/);
+ console.log("PASS exact official creation and turn response; real sandbox pre-confirmation and post-confirmation readback");
+ const stop=await message(request(path,{text:"STOP"}),params);assert.deepEqual(await stop.json(),{messages:[]});
+ const opted=await ctx.tms.getShipmentRaw(ship.awb) as Record<string,unknown>;assert.equal(opted.opted_out,true);
+ assert.deepEqual(await (await message(request(path,{text:"Hello"}),params)).json(),{messages:[]});
+ console.log("PASS STOP registration confirmed by sandbox readback and zero replies after STOP");
+}
+main().catch(e=>{console.error("Verification failed:",e.name);process.exitCode=1;}).finally(closeDb);

@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@theme {
+ --color-slate-50:#F7F3E9; --color-slate-100:#F1E9DB; --color-slate-200:#E8DCCB; --color-slate-300:#CDBBA5; --color-slate-400:#806F61; --color-slate-500:#716153; --color-slate-600:#644F40; --color-slate-700:#5B3927; --color-slate-800:#382419; --color-slate-900:#382419;
+ --color-emerald-50:#EEF1E9; --color-emerald-600:#75866A; --color-emerald-700:#536747; --color-emerald-800:#405236;
+ --color-white:#FFFDF8;
+}
+:root { --cream:#F7F3E9; --ivory:#FFFDF8; --brown:#5B3927; --deep:#382419; --caramel:#B8875B; --sand:#E8DCCB; --sage:#75866A; }
+body { background:var(--cream);color:var(--deep);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; @apply antialiased; }
+.sidebar { background:var(--deep); color:var(--ivory); min-height:100%; }
+.brand-mark { display:inline-grid;place-items:center;background:var(--caramel);color:var(--deep);border-radius:10px;width:32px;height:32px;font-weight:800; }
+.nav-active { color:var(--deep);background:var(--sand);font-weight:650; }
+.nav-inactive { color:#e8dccb; }.nav-inactive:hover{background:#5b3927;color:white}
+.card { @apply rounded-xl border p-5; border-color:var(--sand);background:var(--ivory);box-shadow:0 1px 3px #38241908;min-width:0; }
+.card h2 {font-size:1rem;font-weight:700;letter-spacing:-.02em;}
+.btn,.btn-primary,.field { @apply rounded-lg px-3 py-2 text-sm; transition:background .15s,box-shadow .15s; }
+.btn { @apply border font-medium disabled:opacity-50; border-color:#CDBBA5;background:var(--ivory); }.btn:hover{background:var(--sand)}
+.btn-primary { @apply font-semibold disabled:opacity-50; background:var(--brown); color:var(--ivory); }.btn-primary:hover{background:var(--deep)}
+.field { @apply border; border-color:#CDBBA5;background:var(--ivory); }
+button:not(:disabled){cursor:pointer} button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--caramel);outline-offset:2px}
+.th { @apply px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide; color:var(--brown);background:#F1E9DB; }
+.td { @apply px-3 py-3 text-sm whitespace-nowrap; }
+.page-heading {display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.5rem;}
+.page-heading h1 {font-size:clamp(1.5rem,3vw,2.125rem);font-weight:750;letter-spacing:-.04em;line-height:1.15;margin:.3rem 0;}
+.page-heading p:not(.eyebrow){font-size:.875rem;color:#716153;}
+.eyebrow {font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#716153}
+.kpi-value {font-size:1.7rem;font-weight:750;letter-spacing:-.045em;margin:.35rem 0;font-variant-numeric:tabular-nums;}
+.skeleton{background:var(--sand);border-radius:6px;animation:fade 1.3s ease-in-out infinite alternate}
+@keyframes fade{from{opacity:.5}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
