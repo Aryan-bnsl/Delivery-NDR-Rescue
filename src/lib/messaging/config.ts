@@ -3,8 +3,8 @@ import { TwilioProvider, type Channel } from "./provider";
 import { makeCtx } from "../tenant";
 export function messagingConfig(){
   return {provider:process.env.MESSAGING_PROVIDER||"none", enabled:process.env.MESSAGING_SEND_ENABLED==="true",
-    accountSid:process.env.TWILIO_ACCOUNT_SID||"",authToken:process.env.TWILIO_AUTH_TOKEN||"",
-    smsFrom:process.env.TWILIO_SMS_FROM||"",whatsappFrom:process.env.TWILIO_WHATSAPP_FROM||"",
+    accountSid:(process.env.TWILIO_ACCOUNT_SID||"").trim(),authToken:(process.env.TWILIO_AUTH_TOKEN||"").trim(),
+    smsFrom:process.env.TWILIO_SMS_FROM||"",whatsappFrom:(process.env.TWILIO_WHATSAPP_FROM||"").trim(),
     waOpening:process.env.TWILIO_WHATSAPP_OPENING_CONTENT_SID||"",waReminder:process.env.TWILIO_WHATSAPP_REMINDER_CONTENT_SID||"",
     appUrl:env().APP_URL.replace(/\/$/,"")};
 }

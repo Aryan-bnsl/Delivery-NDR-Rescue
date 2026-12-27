@@ -24,7 +24,7 @@ npm run dev
 ```
 Open http://localhost:3000. Local demo uses synthetic data and enables the
 development-only local-demo auth mode. Sync up to 250 events per click.
-Never run migrations on an operational DB without a backup. Migrations 001–007
+Never run migrations on an operational DB without a backup. Migrations 001–008
 are additive and existing opt-outs remain intact.
 
 ## Configuration
@@ -62,7 +62,7 @@ Never use operational shipments for testing.
 
 Default AI: local supervised intent classifier trained on independently authored
 synthetic phrases, plus deterministic business rules. No independently verified
-accuracy or live LLM inference is claimed. Optional structured OpenAI-compatible
+accuracy is claimed. Live provider diagnostics must pass before live inference is claimed. Optional structured OpenAI-compatible
 or Anthropic provider with validation, retries, timeouts and safe fallback.
 Cloud inference is restricted to explicitly synthetic input; private endpoints
 require operator control. Configure LLM_PROVIDER, LLM_MODEL, LLM_BASE_URL and
@@ -93,8 +93,8 @@ CRON_SECRET; the latter must match the sensitive production Vercel setting.
 It runs on a five-minute request schedule (GitHub may delay jobs).
 The workflow supports manual execution, with an optional integration check
 that classifies one fixed synthetic message and performs a read-only Twilio
-account lookup. It does not send messages. Provider failure is reported rather
-than claimed as success. Real WhatsApp delivery requires an opted-in sandbox
+account lookup. It does not send messages. Provider failure is reported with safe categories and HTTP status only, rather
+than claimed as success; secrets and provider error bodies are never printed. Real WhatsApp delivery requires an opted-in sandbox
 recipient and explicit approval. LLM cloud attempts (including retries) are
 limited across visitors by a persistent UTC-day request budget (default 20,
 configurable with LLM_MAX_DAILY_REQUESTS; 0 disables). The configured model

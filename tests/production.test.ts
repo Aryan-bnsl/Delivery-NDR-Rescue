@@ -233,4 +233,17 @@ describe("cloud inference budget and authenticated diagnostics",()=>{
   const data=await response.json();expect(data.llm.status).toBe("verified");expect(data.twilio.account).toBe("verified");expect(data.twilio.sendEnabled).toBe(false);expect(fake).toHaveBeenCalledTimes(2);
   expect(JSON.stringify(data)).not.toContain("unit-test-token");
  });
+ it("reports safe provider status without raw error bodies or malformed SID values",async()=>{
+  vi.stubEnv("CRON_SECRET","unit-test-cron-secret");vi.stubEnv("LLM_PROVIDER","openai");vi.stubEnv("LLM_MODEL","gpt-6-luna");vi.stubEnv("LLM_API_KEY","test-key");vi.stubEnv("LLM_ALLOW_SYNTHETIC_TEXT","true");
+  vi.stubEnv("TWILIO_ACCOUNT_SID","invalid-sensitive-value");vi.stubEnv("TWILIO_AUTH_TOKEN","unit-test-token");vi.stubEnv("TWILIO_WHATSAPP_FROM","whatsapp:+14155550100");
+  const fake=vi.fn(async()=>Response.json({error:{message:"raw-provider-secret"}},{status:401}));
+  vi.stubGlobal("fetch",fake);
+  const response=await integrationCheck(new Request(origin+"/api/cron/integration-check",{method:"POST",headers:{authorization:"Bearer unit-test-cron-secret"}}));
+  const data=await response.json();
+  expect(data.llm).toMatchObject({status:"unverified",reason:"provider_http",httpStatus:401});
+  expect(data.twilio).toMatchObject({account:"not_configured",accountSidFormat:"invalid",authTokenPresent:true});
+  expect(fake).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(data)).not.toMatch(/raw-provider-secret|invalid-sensitive-value|unit-test-token/);
+ });
+
 });
